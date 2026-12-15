@@ -61,13 +61,12 @@ open-position count (all pages); if that count is partial, the 40% rule is disab
 price movement since entry (Centaur definition), not realized PnL. Not financial advice.</footer>
 
 <script type="module">
-import { shareText } from "/lib/court.mjs";
+import { shareText, fmtPrice } from "/lib/court.mjs";
 const VERDICTS = ["ALL","SUPPORTED","CONTESTED","INVALIDATED","STALE","INSUFFICIENT EVIDENCE"];
 let all = [], filter = "ALL";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-function fmtPrice(v){return v>=1000?v.toLocaleString("en-US",{maximumFractionDigits:2}):v>=1?String(Number(v.toFixed(4))):String(Number(v.toPrecision(4)))}
 function shareCard(c){
   const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 630;
   const x = cv.getContext("2d");
@@ -77,7 +76,7 @@ function shareCard(c){
   const colors = {SUPPORTED:"#2fbf71",CONTESTED:"#e0a32e",INVALIDATED:"#e5484d",STALE:"#7d879c","INSUFFICIENT EVIDENCE":"#9b7ede"};
   x.fillStyle = colors[c.verdict]; x.font = "800 72px system-ui"; x.fillText(c.verdict, 64, 210);
   x.fillStyle = "#e8ecf6"; x.font = "700 52px system-ui";
-  x.fillText(`${c.traderName} · ${c.direction.toUpperCase()} ${c.asset}${c.entryPrice ? " @ "+c.entryPrice : ""}`, 64, 300);
+  x.fillText(`${c.traderName} · ${c.direction.toUpperCase()} ${c.asset}${c.entryPrice ? " @ "+fmtPrice(c.entryPrice) : ""}`, 64, 300);
   x.fillStyle = "#94a0ba"; x.font = "34px system-ui";
   wrap(x, c.reason, 64, 380, 1070, 46);
   x.font = "30px system-ui"; wrap(x, c.thesis.wrongIf, 64, 520, 1070, 40);

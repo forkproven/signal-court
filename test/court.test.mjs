@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCases, samplePayload, freshnessOf } from "../lib/court.mjs";
+import { buildCases, samplePayload, freshnessOf, fmtPrice } from "../lib/court.mjs";
 
 const now = Date.now();
 
@@ -111,4 +111,45 @@ test("asArray unwraps Centaur envelopes and rejects junk", () => {
   assert.equal(asArray({ success: true, data: { results: [1, 2] } }).length, 2);
   assert.equal(asArray({ success: true, data: { theses: [1] } }).length, 1);
   assert.deepEqual(asArray(null), []); assert.deepEqual(asArray({ http_error: 422 }), []);
+});
+
+test("duplicate adjacent cards deduped: same position, same event, same signature", () => {
+  const ev = (over) => ({ id: 21, type: "open", direction: "long", price: 97400.123456789, timeOfEvent: new Date(now - 3600e3).toISOString(), positionId: 42, traderId: 3, assetId: 1, ...over });
+  const cases = buildCases(liveBase({ events: [
+    ev({}),
+    ev({ id: 22, type: "increase", timeOfEvent: new Date(now - 1800e3).toISOString() }), // same position, newer
+    ev({}), // exact duplicate event
+    ev({ id: 23, positionId: 43 }), // different position, identical visible signature
+    ev({ id: 24, positionId: 44, price: 97500, timeOfEvent: new Date(now - 900e3).toISOString() }), // genuinely different signal
+  ] }), now);
+  assert.equal(cases.length, 2);
+  assert.equal(cases[0].id, "24"); // newest distinct first
+  assert.equal(cases[1].id, "22"); // newest event of position 42 wins
+  assert.equal(cases[1].action, "increase");
+});
+
+test("later close replaces its own open instead of duplicating", () => {
+  const cases = buildCases(liveBase({ events: [
+    { id: 31, type: "open", direction: "long", price: 100, timeOfEvent: new Date(now - 7200e3).toISOString(), positionId: 7, traderId: 3, assetId: 1 },
+    { id: 32, type: "close", direction: "long", price: 110, timeOfEvent: new Date(now - 60e3).toISOString(), positionId: 7, traderId: 3, assetId: 1 },
+  ] }), now);
+  assert.equal(cases.length, 1);
+  assert.equal(cases[0].verdict, "INVALIDATED");
+});
+
+test("entry price format: at most 6 significant figures everywhere", () => {
+  assert.equal(fmtPrice(97400.123456789), "97,400.1");
+  assert.equal(fmtPrice(1234.5678), "1,234.57");
+  assert.equal(fmtPrice(692.485123456), "692.485");
+  assert.equal(fmtPrice(0.017113603477489584), "0.0171136");
+  assert.equal(fmtPrice(0.0000123456789), "0.0000123457");
+  assert.equal(fmtPrice(100), "100");
+  assert.equal(fmtPrice(0), "0");
+  const [c] = buildCases(liveBase({ events: [{ id: 41, type: "open", direction: "long", price: 97400.123456789, timeOfEvent: new Date(now - 60e3).toISOString(), positionId: 7, traderId: 3, assetId: 1 }] }), now);
+  assert.match(c.evidence.join(" "), /at 97,400\.1/);
+  assert.ok(!c.evidence.join(" ").includes("97400.123"));
+  assert.match(shareText(c), /@ 97,400\.1/);
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes('fmtPrice(c.entryPrice)')); // card + share-card PNG share the formatter
+  assert.ok(!html.includes('" @ "+c.entryPrice')); // no raw float on share card
 });
