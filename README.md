@@ -29,7 +29,7 @@ files at all — that is how the live screenshot below was produced.
 If the live API fails, the page shows an honest error — it never silently
 falls back to sample data.
 
-Tests: `npm test` (verdict logic, freshness bands, payload robustness).
+Tests: `npm test` — 18/18 passing (14 in `test/court.test.mjs`, 4 in `test/server.test.mjs`).
 
 ## How a case is tried
 
@@ -40,7 +40,7 @@ Each signal card joins four Centaur reads:
 | The signal itself (trade event) | `GET /v2/events?limit=50` |
 | Source post + trader name join | `GET /v2/feed?limit=50` |
 | Trader track record (30D win rate, sample, avg return) | `GET /v2/traders/stats?traderIds=…` |
-| Open positioning for/against the direction | `GET /v2/positions/open?limit=50` |
+| Open positioning for/against the direction | `GET /v2/positions/open?limit=200`, all pages via cursor |
 | Supporting vs opposing theses (`mustBeTrue`/`wrongIf`) | `GET /v2/theses?limit=50` |
 | Asset symbol resolution | `GET /v2/assets?assetIds=…` |
 
@@ -54,14 +54,18 @@ freshness (`fresh` < 2h, `aging` < 24h, `stale` after).
 
 ![Signal Court live](screenshot-live.png)
 
-Verified live 2026-12-16: 50 real cases from 50 events, the complete
-open-position count (1,771 positions, all pages), and 50 theses —
-25 SUPPORTED, 9 CONTESTED, 15 INVALIDATED, 1 INSUFFICIENT EVIDENCE.
-23 cards carry a real Centaur thesis; 27 are labeled Product rule.
-Test suite: 15/15 passing (`npm test`), covering all five verdicts,
+Verified live 2026-12-16 (screenshot above, taken after the dedup fix):
+38 cases after deduping 50 events (one card per position; a later close
+replaces its own open), the complete open-position count (1,772 positions,
+all pages, `positioningComplete: true`), and 50 theses —
+18 SUPPORTED, 4 CONTESTED, 15 INVALIDATED, 1 INSUFFICIENT EVIDENCE.
+18 cards carry a real Centaur thesis; 20 are labeled Product rule.
+Live counts move as traders trade; the numbers here are the screenshot's read.
+Test suite: 18/18 passing (`npm test` — 14 tests in `test/court.test.mjs`
+plus 4 in `test/server.test.mjs`), covering all five verdicts,
 freshness, live payload shapes, empty/foreign payloads, API error states,
 thesis vs product rule, complete-count positioning, close events,
-source sanitization, and share text.
+source sanitization, dedup, entry-price formatting, and share text.
 
 ## The verdicts (Signal Court product rules, deterministic, re-derivable by hand)
 
