@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGNAL COURT — every Centaur signal, tried in public</title>
+<style>
+  :root{--bg:#0b0d12;--card:#141824;--line:#262d42;--text:#e8ecf6;--muted:#94a0ba;--gold:#d9a441;
+    --supported:#2fbf71;--contested:#e0a32e;--invalidated:#e5484d;--stale:#7d879c;--insufficient:#9b7ede}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+  header{max-width:1060px;margin:0 auto;padding:44px 20px 8px}
+  h1{font-size:clamp(34px,6vw,58px);letter-spacing:.04em;margin:0} h1 .gold{color:var(--gold)}
+  .sub{color:var(--muted);max-width:720px;margin:10px 0 0}
+  #banner{max-width:1060px;margin:22px auto 0;padding:12px 16px;border:1px solid var(--line);border-radius:12px;
+    display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--card)}
+  .pill{font-weight:700;font-size:12px;letter-spacing:.08em;padding:4px 10px;border-radius:999px;border:1px solid var(--gold);color:var(--gold)}
+  .pill.live{border-color:var(--supported);color:var(--supported)}
+  #banner .when{color:var(--muted);font-size:14px}
+  .filters{max-width:1060px;margin:18px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+  .filters button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+  .filters button.on{color:var(--text);border-color:var(--gold)}
+  main{max-width:1060px;margin:0 auto;padding:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .case{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .asset{font-size:24px;font-weight:800} .dir{text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.08em}
+  .long{color:var(--supported)} .short{color:var(--invalidated)}
+  .trader{color:var(--muted);font-size:14px}
+  .verdict{font-weight:800;font-size:13px;letter-spacing:.06em;padding:5px 10px;border-radius:8px;border:1.5px solid}
+  .v-SUPPORTED{color:var(--supported);border-color:var(--supported)} .v-CONTESTED{color:var(--contested);border-color:var(--contested)}
+  .v-INVALIDATED{color:var(--invalidated);border-color:var(--invalidated)} .v-STALE{color:var(--stale);border-color:var(--stale)}
+  .v-INSUFFICIENT{color:var(--insufficient);border-color:var(--insufficient)}
+  .reason{margin:0} .fresh{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .fresh b.fresh{color:var(--supported)} .fresh b.aging{color:var(--contested)} .fresh b.stale{color:var(--stale)}
+  ul.ev{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+  .thesis{border-top:1px dashed var(--line);padding-top:10px;font-size:14px}
+  .thesis b{color:var(--gold)} .thesis p{margin:4px 0}
+  .src{font-size:13px;color:var(--muted);font-style:italic}
+  .actions{margin-top:auto;display:flex;gap:8px}
+  .actions button{flex:1;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px;cursor:pointer}
+  .actions button:hover{border-color:var(--gold)}
+  .empty,.error{max-width:1060px;margin:20px auto;padding:24px;border:1px solid var(--line);border-radius:16px;color:var(--muted)}
+  .error{border-color:var(--invalidated);color:var(--text)}
+  footer{max-width:1060px;margin:0 auto;padding:8px 20px 48px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SIGNAL <span class="gold">COURT</span></h1>
+  <p class="sub">Every trader signal from Centaur, tried in public. Evidence first, thesis stated,
+  invalidation explicit, verdict deterministic — no prediction, no vibes. Built on the Centaur API
+  for the Centaur Builder Challenge.</p>
+</header>
+<div id="banner"><span class="pill" id="mode">LOADING</span><span id="notice"></span><span class="when" id="when"></span></div>
+<div class="filters" id="filters"></div>
+<main id="cases"></main>
+<div id="state"></div>
+<footer>Method: verdicts are pure functions of the evidence on each card. The 8% adverse-move and
+40% opposing-positioning thresholds are Signal Court product rules, not Centaur claims. SUPPORTED
+means the signal passed these checks — it is not a price prediction. Positioning uses the complete
+open-position count (all pages); if that count is partial, the 40% rule is disabled. Returns are
+price movement since entry (Centaur definition), not realized PnL. Not financial advice.</footer>
+
+<script type="module">
+import { shareText } from "/lib/court.mjs";
+const VERDICTS = ["ALL","SUPPORTED","CONTESTED","INVALIDATED","STALE","INSUFFICIENT EVIDENCE"];
+let all = [], filter = "ALL";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function fmtPrice(v){return v>=1000?v.toLocaleString("en-US",{maximumFractionDigits:2}):v>=1?String(Number(v.toFixed(4))):String(Number(v.toPrecision(4)))}
+function shareCard(c){
+  const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 630;
+  const x = cv.getContext("2d");
+  x.fillStyle = "#0b0d12"; x.fillRect(0,0,1200,630);
+  x.strokeStyle = "#d9a441"; x.lineWidth = 4; x.strokeRect(24,24,1152,582);
+  x.fillStyle = "#d9a441"; x.font = "700 34px system-ui"; x.fillText("⚖ SIGNAL COURT", 64, 100);
+  const colors = {SUPPORTED:"#2fbf71",CONTESTED:"#e0a32e",INVALIDATED:"#e5484d",STALE:"#7d879c","INSUFFICIENT EVIDENCE":"#9b7ede"};
+  x.fillStyle = colors[c.verdict]; x.font = "800 72px system-ui"; x.fillText(c.verdict, 64, 210);
+  x.fillStyle = "#e8ecf6"; x.font = "700 52px system-ui";
+  x.fillText(`${c.traderName} · ${c.direction.toUpperCase()} ${c.asset}${c.entryPrice ? " @ "+c.entryPrice : ""}`, 64, 300);
+  x.fillStyle = "#94a0ba"; x.font = "34px system-ui";
+  wrap(x, c.reason, 64, 380, 1070, 46);
+  x.font = "30px system-ui"; wrap(x, c.thesis.wrongIf, 64, 520, 1070, 40);
+  const a = document.createElement("a");
+  a.download = `signal-court-${c.asset}-${c.id}.png`; a.href = cv.toDataURL("image/png"); a.click();
+}
+function wrap(x, text, px, py, maxW, lh){
+  const words = String(text).split(" "); let line = "", y = py;
+  for (const w of words){ const t = line ? line+" "+w : w;
+    if (x.measureText(t).width > maxW && line){ x.fillText(line, px, y); y += lh; line = w; } else line = t; }
+  if (line) x.fillText(line, px, y);
+}
+function render(){
+  const rows = filter === "ALL" ? all : all.filter((c) => c.verdict === filter);
+  $("cases").innerHTML = rows.map((c, i) => `
+    <article class="case">
+      <div class="top">
+        <div><span class="asset">${esc(c.asset)}</span> <span class="dir ${esc(c.direction)}">${esc(c.direction)}</span>
+        <div class="trader">${esc(c.traderName)}${c.entryPrice ? " · entry " + esc(fmtPrice(c.entryPrice)) : ""}${c.returnPct !== undefined ? " · " + (c.returnPct>0?"+":"") + Number(c.returnPct).toFixed(1) + "% since entry" : ""}${c.priceStatus ? " · price " + esc(c.priceStatus) : ""}${c.trackRecord?.sampleSize !== undefined ? " · sample " + esc(c.trackRecord.sampleSize) : ""}</div></div>
+        <span class="verdict v-${c.verdict.split(" ")[0]}">${esc(c.verdict)}</span>
+      </div>
+      <div class="fresh">Freshness <b class="${esc(c.freshness)}">${esc(c.freshness)}</b>${c.openedAt ? " · " + new Date(c.openedAt).toLocaleString() : ""}</div>
+      <p class="reason">${esc(c.reason)}</p>
+      <ul class="ev">${c.evidence.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>
+      <div class="thesis"><p class="fresh">${c.thesis.source === "centaur-thesis" ? "Centaur thesis" : "Product rule (Signal Court)"}</p><p><b>Must be true:</b> ${esc(c.thesis.mustBeTrue)}</p><p><b>Wrong if:</b> ${esc(c.thesis.wrongIf)}</p></div>
+      ${c.sourceText ? `<div class="src">“${esc(c.sourceText)}”</div>` : ""}
+      <div class="actions">
+        <button data-copy="${i}">Copy verdict</button>
+        <button data-card="${i}">Share card PNG</button>
+      </div>
+    </article>`).join("");
+  $("state").innerHTML = rows.length ? "" : `<div class="empty">No cases under this verdict right now.</div>`;
+  document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = async () => {
+    await navigator.clipboard.writeText(shareText(rows[+b.dataset.copy])); b.textContent = "Copied ✓";
+    setTimeout(() => b.textContent = "Copy verdict", 1600);
+  });
+  document.querySelectorAll("[data-card]").forEach((b) => b.onclick = () => shareCard(rows[+b.dataset.card]));
+}
+$("filters").innerHTML = VERDICTS.map((v) => `<button data-f="${v}" class="${v==="ALL"?"on":""}">${v}</button>`).join("");
+document.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll("[data-f]").forEach((o) => o.classList.toggle("on", o === b));
+  render();
+});
+async function load(){
+  try {
+    const r = await fetch("/api/court"); const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
+    all = d.cases;
+    $("mode").textContent = d.mode === "live" ? "LIVE API" : "SAMPLE DATA";
+    $("mode").classList.toggle("live", d.mode === "live");
+    $("notice").textContent = d.notice;
+    $("when").textContent = "Updated " + new Date(d.updatedAt).toLocaleString();
+    render();
+  } catch (e) {
+    $("mode").textContent = "ERROR";
+    $("state").innerHTML = `<div class="error"><b>Live data unavailable.</b> ${esc(e.message)}<br>
+      Signal Court does not fall back to sample data silently — fix the API key or wait and reload.</div>`;
+  }
+}
+load(); setInterval(load, 60_000);
+</script>
+</body>
+</html>

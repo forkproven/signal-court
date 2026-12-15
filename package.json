@@ -1,0 +1,1 @@
+{"description":"Signal Court — every Centaur trader signal tried in public: evidence, thesis, invalidation, deterministic verdict.","engines":{"node":">=18"},"name":"signal-court","private":true,"scripts":{"start":"node server.mjs","test":"node --test"},"type":"module","version":"1.0.0"}
