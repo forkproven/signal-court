@@ -98,6 +98,10 @@ Partner-tier evidence batch 2026-12-16: 200 live events examined → 145
 distinct cases after dedup, 1,824 open positions (`positioningComplete:
 true`), 100 feed posts, 50 theses, 15 API calls, 0 errors — raw JSON in
 `evidence/snapshot-2026-12-16.json`, browsable in the snapshot demo above.
+Audit those numbers yourself, no key needed:
+`node evidence/audit-snapshot.mjs` recomputes every headline count
+(200/145/1,824/100/50/15/0 and the verdict distribution) from the raw
+JSON and exits non-zero on any mismatch.
 
 ## Honest limits
 

@@ -36,7 +36,9 @@ Base `https://api.centaur.io/v2`, auth header `x-api-key`, key server-side only.
 **Evidence snapshot (2026-12-16):** partner-tier batch examined 200 live
 events → 145 distinct cases after dedup, against 1,824 open positions
 (`positioningComplete: true`), 100 feed posts, 50 theses; 15 API calls,
-0 errors. Raw JSON: `evidence/snapshot-2026-12-16.json`. Earlier read
+0 errors. Raw JSON: `evidence/snapshot-2026-12-16.json`; audit it with
+`node evidence/audit-snapshot.mjs` (no key; recomputes all counts and
+the verdict distribution from the raw JSON). Earlier read
 (2026-12-16 screenshot): 50 live events examined → 38 distinct cases after
 dedup, 1,772 open positions with `positioningComplete: true`.
 Live counts move as traders trade.
