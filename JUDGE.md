@@ -1,7 +1,7 @@
 # Judge in 60 seconds
 
 **Click first:** the public snapshot demo —
-https://raw.githack.com/forkproven/signal-court/main/docs/index.html
+https://forkproven.github.io/signal-court/
 (real Centaur data captured 2026-12-16, labeled SNAPSHOT with its capture
 time; it is not live). For live mode, run the server (README, ~10 minutes)
 with a free Centaur key; the banner then reads LIVE API.

@@ -9,7 +9,7 @@ Built for the Centaur Builder Challenge. Zero dependencies, Node ≥ 18, one pag
 ## Judge in 60 seconds
 
 Public snapshot demo (real Centaur data captured 2026-12-16, labeled
-SNAPSHOT, not live): https://raw.githack.com/forkproven/signal-court/main/docs/index.html
+SNAPSHOT, not live): https://forkproven.github.io/signal-court/
 Then filter CONTESTED, open a case, check the Must be true / Wrong if label
 (Centaur thesis vs Product rule), and try Copy verdict / Share card PNG.
 Full guide: [JUDGE.md](JUDGE.md).
