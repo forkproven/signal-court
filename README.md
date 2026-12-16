@@ -62,7 +62,8 @@ freshness (`fresh` < 2h, `aging` < 24h, `stale` after).
 
 ![Signal Court live](screenshot-live.png)
 
-Verified live 2026-12-16 (screenshot above, taken after the dedup fix):
+Earlier live read (50 events, before the partner-tier batch below) —
+verified live 2026-12-16 (screenshot above, taken after the dedup fix):
 50 live events examined → 38 distinct cases after dedup (one card per
 position; a later close replaces its own open), the complete open-position
 count (1,772 positions, all pages, `positioningComplete: true`), and 50 theses —
