@@ -153,3 +153,12 @@ test("entry price format: at most 6 significant figures everywhere", () => {
   assert.ok(html.includes('fmtPrice(c.entryPrice)')); // card + share-card PNG share the formatter
   assert.ok(!html.includes('" @ "+c.entryPrice')); // no raw float on share card
 });
+
+test("event without timestamp is never SUPPORTED", () => {
+  const [c] = buildCases(liveBase({ events: [
+    { id: 51, type: "open", direction: "long", price: 100, positionId: 9, traderId: 3, assetId: 1 },
+  ] }), now);
+  assert.equal(c.freshness, "unknown");
+  assert.equal(c.verdict, "INSUFFICIENT EVIDENCE");
+  assert.match(c.reason, /timestamp unavailable/);
+});

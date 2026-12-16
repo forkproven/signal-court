@@ -6,6 +6,14 @@ No prediction, no vibes — a signal either survives cross-examination or it doe
 
 Built for the Centaur Builder Challenge. Zero dependencies, Node ≥ 18, one page.
 
+## Judge in 60 seconds
+
+Public snapshot demo (real Centaur data captured 2026-12-16, labeled
+SNAPSHOT, not live): https://raw.githack.com/forkproven/signal-court/main/docs/index.html
+Then filter CONTESTED, open a case, check the Must be true / Wrong if label
+(Centaur thesis vs Product rule), and try Copy verdict / Share card PNG.
+Full guide: [JUDGE.md](JUDGE.md).
+
 ## Run it in 10 minutes
 
 ```bash
@@ -29,11 +37,11 @@ files at all — that is how the live screenshot below was produced.
 If the live API fails, the page shows an honest error — it never silently
 falls back to sample data.
 
-Tests: `npm test` — 18/18 passing (14 in `test/court.test.mjs`, 4 in `test/server.test.mjs`).
+Tests: `npm test` — 19/19 passing (15 in `test/court.test.mjs`, 4 in `test/server.test.mjs`).
 
 ## How a case is tried
 
-Each signal card joins four Centaur reads:
+Each signal card joins six Centaur endpoints:
 
 | Evidence | Endpoint |
 |---|---|
@@ -55,13 +63,13 @@ freshness (`fresh` < 2h, `aging` < 24h, `stale` after).
 ![Signal Court live](screenshot-live.png)
 
 Verified live 2026-12-16 (screenshot above, taken after the dedup fix):
-38 cases after deduping 50 events (one card per position; a later close
-replaces its own open), the complete open-position count (1,772 positions,
-all pages, `positioningComplete: true`), and 50 theses —
+50 live events examined → 38 distinct cases after dedup (one card per
+position; a later close replaces its own open), the complete open-position
+count (1,772 positions, all pages, `positioningComplete: true`), and 50 theses —
 18 SUPPORTED, 4 CONTESTED, 15 INVALIDATED, 1 INSUFFICIENT EVIDENCE.
 18 cards carry a real Centaur thesis; 20 are labeled Product rule.
 Live counts move as traders trade; the numbers here are the screenshot's read.
-Test suite: 18/18 passing (`npm test` — 14 tests in `test/court.test.mjs`
+Test suite: 19/19 passing (`npm test` — 15 tests in `test/court.test.mjs`
 plus 4 in `test/server.test.mjs`), covering all five verdicts,
 freshness, live payload shapes, empty/foreign payloads, API error states,
 thesis vs product rule, complete-count positioning, close events,
@@ -72,7 +80,7 @@ source sanitization, dedup, entry-price formatting, and share text.
 | Verdict | Rule |
 |---|---|
 | `INVALIDATED` | Trader closed the position, or price moved ≥ 8% against entry |
-| `INSUFFICIENT EVIDENCE` | Track-record sample < 5 tracked positions |
+| `INSUFFICIENT EVIDENCE` | Track-record sample < 5 tracked positions, or event timestamp unavailable |
 | `STALE` | Signal older than 24h with nothing fresher |
 | `CONTESTED` | ≥ 40% of the complete open-position count opposes it, or opposing theses outnumber supporting |
 | `SUPPORTED` | Passed all checks above — a check result, not a price prediction |
@@ -84,6 +92,11 @@ shows the exact evidence that fired it. No LLM, no hidden score.
 
 Every case has **Copy verdict** (ready-to-post text) and **Share card PNG**
 (1200×630, rendered client-side) so a verdict can be quoted anywhere.
+
+Partner-tier evidence batch 2026-12-16: 200 live events examined → 145
+distinct cases after dedup, 1,824 open positions (`positioningComplete:
+true`), 100 feed posts, 50 theses, 15 API calls, 0 errors — raw JSON in
+`evidence/snapshot-2026-12-16.json`, browsable in the snapshot demo above.
 
 ## Honest limits
 
